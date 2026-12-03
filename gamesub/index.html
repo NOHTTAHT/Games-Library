@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GameSub">
+<meta name="theme-color" content="#0b0d10">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<title>GameSub กล้อง</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b0d10;--panel:#14181d;--line:#262c34;--ink:#eef1f4;--mute:#8c96a3;--acc:#3ddc97;--warn:#ff6b5b;--spk:#ffd54f;--fs:40px;
+  --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);--sal:env(safe-area-inset-left);--sar:env(safe-area-inset-right)}
+[hidden]{display:none!important}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans Thai",Thonburi,-apple-system,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:0 18px;border-radius:12px;border:1px solid var(--line);background:#1c2128;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#app{position:fixed;inset:0;display:grid;grid-template-rows:auto 1fr auto}
+header{display:flex;gap:10px;align-items:center;padding:calc(8px + var(--sat)) calc(12px + var(--sar)) 8px calc(12px + var(--sal));background:var(--bg);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:18px;margin:0 6px 0 0;font-weight:700;letter-spacing:.2px}
+#status{flex:1;font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:120px}
+#status[data-k=ok]{color:var(--acc)}#status[data-k=err]{color:var(--warn)}#status[data-k=busy]{color:var(--spk)}
+#go{background:var(--acc);color:#04140c;border:0;font-weight:700;min-width:110px}
+#go.stop{background:var(--warn);color:#fff}
+#stage{position:relative;overflow:hidden;background:#000;touch-action:none}
+#video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#box{position:absolute;border:2px solid var(--acc);border-radius:6px;box-shadow:0 0 0 9999px rgba(0,0,0,.45);touch-action:none;cursor:move}
+#box::after{content:"ลากกรอบให้ครอบแถวซับภาษาอังกฤษ";position:absolute;left:0;top:-26px;font-size:13px;color:var(--acc);white-space:nowrap;text-shadow:0 1px 2px #000}
+#box i{position:absolute;width:30px;height:30px;background:var(--acc);border-radius:50%;border:3px solid #000}
+#box i[data-h=tl]{left:-15px;top:-15px}#box i[data-h=tr]{right:-15px;top:-15px}#box i[data-h=bl]{left:-15px;bottom:-15px}#box i[data-h=br]{right:-15px;bottom:-15px}
+#dbg{position:absolute;left:calc(10px + var(--sal));top:10px;max-width:min(520px,60%);background:rgba(0,0,0,.72);border-radius:10px;padding:8px;font-size:13px;color:var(--mute)}
+#dbg canvas{display:block;width:100%;max-height:80px;object-fit:contain;background:#fff;border-radius:4px;margin-bottom:6px}
+#ocr{color:#cfd6de;overflow-wrap:anywhere}
+#sub{padding:14px calc(20px + var(--sar)) calc(14px + var(--sab)) calc(20px + var(--sal));background:#000;border-top:1px solid var(--line);min-height:calc(var(--fs) * 2.6);display:flex;flex-direction:column;justify-content:center;text-align:center}
+#sub > *{transition:opacity .25s}
+#sub:not(.on) > *{opacity:.25}
+#spk{color:var(--spk);font-weight:700;font-size:calc(var(--fs) * .55)}
+#thai{font-size:var(--fs);line-height:1.3;font-weight:600;text-wrap:balance}
+#en{color:var(--mute);font-size:calc(var(--fs) * .4);margin-top:4px}
+body.subonly #stage{display:none}
+body.subonly #app{grid-template-rows:auto 1fr}
+body.subonly #sub{border:0}
+/* settings sheet */
+#panel{position:fixed;inset:0 0 0 auto;width:min(560px,100%);background:var(--panel);border-left:1px solid var(--line);transform:translateX(105%);transition:transform .25s ease;display:flex;flex-direction:column;z-index:10;padding-top:var(--sat)}
+#panel.open{transform:none}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.ph h2{flex:1;margin:0;font-size:18px}
+.tabs{display:flex;gap:6px;padding:10px 14px;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs button{flex:none;border-radius:999px;min-height:40px}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab{overflow-y:auto;padding:14px 16px calc(24px + var(--sab));flex:1;-webkit-overflow-scrolling:touch}
+label{display:block;margin:0 0 14px;font-size:14px;color:var(--mute)}
+label > span{display:flex;justify-content:space-between}
+input[type=text],input[type=password],input[type=number],select,textarea,.char input{display:block;width:100%;margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1115;font-size:16px;color:var(--ink)}
+input[type=range]{width:100%;margin-top:6px;accent-color:var(--acc)}
+label.chk{display:flex;gap:10px;align-items:center;color:var(--ink)}
+label.chk input{width:22px;height:22px;accent-color:var(--acc)}
+.hint{font-size:13px;color:var(--mute);margin:-6px 0 14px}
+.hint a{color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center}
+.row > input{flex:1}
+.char{border:1px solid var(--line);border-radius:12px;padding:10px;margin:0 0 12px;display:grid;gap:6px}
+.char > input{margin:0}.char label{margin:0}.char textarea{margin-top:2px}
+.ghost{background:transparent}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+#hist{list-style:none;padding:0;margin:0}
+#hist li{padding:10px 0;border-bottom:1px solid var(--line)}
+#hist b{color:var(--spk);font-weight:600;margin-right:6px}
+#hist small{display:block;color:var(--mute)}
+.muted{color:var(--mute)}
+h3{font-size:15px;margin:18px 0 8px}
+@media (max-width:600px){header h1{display:none}#dbg{max-width:calc(100% - 20px)}}
+@media (prefers-reduced-motion:reduce){#panel,#sub > *{transition:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>GameSub</h1>
+    <div id="status" role="status">กำลังเตรียม…</div>
+    <button id="subOnlyBtn" type="button">โหมดซับอย่างเดียว</button>
+    <button id="setBtn" type="button">ตั้งค่า</button>
+    <button id="go" type="button">เริ่มแปล</button>
+  </header>
+  <div id="stage">
+    <video id="video" playsinline muted autoplay></video>
+    <div id="box"><i data-h="tl"></i><i data-h="tr"></i><i data-h="bl"></i><i data-h="br"></i></div>
+    <div id="dbg"><canvas id="prev" width="10" height="2"></canvas><div>อ่านได้: <span id="ocr">—</span></div></div>
+  </div>
+  <div id="sub" aria-live="polite">
+    <div id="spk"></div>
+    <div id="thai">ซับไทยจะขึ้นตรงนี้</div>
+    <div id="en"></div>
+  </div>
+</div>
+
+<aside id="panel" aria-label="ตั้งค่า">
+  <div class="ph"><h2>ตั้งค่า</h2><button id="closePanel" type="button">เสร็จ</button></div>
+  <div class="tabs" role="tablist">
+    <button data-tab="tClaude" aria-selected="true" type="button">Claude</button>
+    <button data-tab="tRead" aria-selected="false" type="button">การอ่านซับ</button>
+    <button data-tab="tLook" aria-selected="false" type="button">หน้าตาซับ</button>
+    <button data-tab="profile" aria-selected="false" type="button">ตัวละคร</button>
+    <button data-tab="tHist" aria-selected="false" type="button">ประวัติ / ทดสอบ</button>
+  </div>
+
+  <section class="tab" id="tClaude">
+    <label>Claude API key<input id="apiKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+    <p class="hint">สร้างได้ที่ <a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener">platform.claude.com</a> · key เก็บไว้ใน iPad เครื่องนี้เท่านั้น และส่งตรงไปที่ Claude</p>
+    <label>รุ่นที่ใช้แปล<select id="model">
+      <option value="claude-opus-5-5">Opus 5.5 (แปลดีสุด)</option>
+      <option value="claude-sonnet-5-5">Sonnet 5.5 (เร็วขึ้น)</option>
+      <option value="claude-haiku-5-5">Haiku 5.5 (เร็วสุด ถูกสุด)</option>
+    </select></label>
+    <label>ความละเอียดในการคิด<select id="effort">
+      <option value="low">ต่ำ (เร็ว แนะนำ)</option><option value="medium">กลาง</option><option value="high">สูง (ช้า)</option>
+    </select></label>
+    <label>จำบทสนทนาย้อนหลัง (บรรทัด)<input id="historySize" type="number" min="0" max="60" inputmode="numeric"></label>
+  </section>
+
+  <section class="tab" id="tRead" hidden>
+    <p class="hint">ดูภาพขาวดำมุมซ้ายบนของจอกล้อง: ตัวหนังสือซับต้องเป็นสีดำชัดๆ บนพื้นขาว ถ้าไม่ชัดให้ปรับ "ระดับความสว่าง"</p>
+    <label>ซับในเกมเป็นแบบไหน<select id="mode">
+      <option value="white">ตัวหนังสือสีขาว/สว่าง (เกมส่วนใหญ่)</option>
+      <option value="dark">ตัวหนังสือสีดำ/เข้ม</option>
+      <option value="auto">อัตโนมัติ</option>
+      <option value="gray">ไม่แปลงขาวดำ (ลองเมื่อแบบอื่นอ่านไม่ออก)</option>
+    </select></label>
+    <label><span>ระดับความสว่างที่นับเป็นตัวหนังสือ <b id="thrV"></b></span><input id="threshold" type="range" min="60" max="250"></label>
+    <label hidden><span>ซูมกล้อง</span><input id="zoom" type="range"></label>
+    <label>ขยายภาพก่อนอ่าน<select id="scale"><option value="0.7">เล็ก (เร็ว)</option><option value="1">ปกติ</option><option value="1.4">ใหญ่ (ซับตัวเล็ก)</option></select></label>
+    <label><span>อ่านทุกๆ (มิลลิวินาที) <b id="intV"></b></span><input id="intervalMs" type="range" min="150" max="1500" step="50"></label>
+    <label>ต้องเห็นข้อความเดิมกี่ครั้งก่อนแปล<select id="stableFrames"><option value="1">1 (เร็วสุด)</option><option value="2">2 (แนะนำ)</option><option value="3">3 (นิ่งสุด)</option></select></label>
+    <label><span>ความมั่นใจขั้นต่ำของ OCR <b id="confV"></b></span><input id="minConf" type="range" min="0" max="90" step="5"></label>
+  </section>
+
+  <section class="tab" id="tLook" hidden>
+    <label><span>ขนาดตัวอักษร <b id="fsV"></b></span><input id="fontSize" type="range" min="20" max="90"></label>
+    <label class="chk"><input id="showSpeaker" type="checkbox"> แสดงชื่อคนพูด</label>
+    <label class="chk"><input id="showEnglish" type="checkbox"> แสดงภาษาอังกฤษใต้ซับไทย</label>
+    <label>ซ่อนซับเมื่อซับในเกมหายไป<select id="hideAfterGoneMs"><option value="0">ไม่ซ่อน (ค้างไว้)</option><option value="800">หลัง 0.8 วิ</option><option value="1500">หลัง 1.5 วิ</option><option value="3000">หลัง 3 วิ</option></select></label>
+  </section>
+
+  <section class="tab" id="profile" hidden>
+    <p class="hint">บอก Claude ว่าเกมอะไร ใครคุยกับใคร จะได้ใช้สรรพนามถูก (เช่น คู่รักใช้ ฉัน/เธอ ไม่ใช้ คุณ)</p>
+    <label>ชื่อเกม<input id="pGame" type="text"></label>
+    <label>เรื่องย่อ / บริบท<textarea id="pContext" rows="4"></textarea></label>
+    <h3>ตัวละคร</h3>
+    <div id="chars"></div>
+    <div class="btns"><button id="addChar" type="button">+ เพิ่มตัวละคร</button></div>
+    <label>คำศัพท์เฉพาะ (อังกฤษ = ไทย บรรทัดละคำ)<textarea id="pGlossary" rows="5"></textarea></label>
+    <label>กฎเพิ่มเติม<textarea id="pRules" rows="3"></textarea></label>
+    <div class="btns"><button id="blankProfile" class="ghost" type="button">เริ่มโปรไฟล์ว่าง</button><button id="resetProfile" class="ghost" type="button">คืนค่าโปรไฟล์ GTA VI ตัวอย่าง</button></div>
+  </section>
+
+  <section class="tab" id="tHist" hidden>
+    <label>ทดสอบแปล (พิมพ์ประโยคอังกฤษ)<textarea id="testText" rows="2">JASON: Babe, you good? We gotta move before the cops show up.</textarea></label>
+    <div class="btns"><button id="testBtn" type="button">แปลประโยคนี้</button><button id="clearHist" class="ghost" type="button">ล้างความจำบทสนทนา</button></div>
+    <h3>ที่แปลล่าสุด</h3>
+    <ul id="hist"></ul>
+  </section>
+</aside>
+
+<script src="tess/tesseract.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
